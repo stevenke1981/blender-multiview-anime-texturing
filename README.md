@@ -17,3 +17,4 @@ $blender-multiview-anime-texturing
 - [影片操作範例與提示詞](references/favi-room-example.md)
 - [訂閱模型與對齊檢查](references/image-editing.md)
 - [相機投影與 UV 烘焙](references/uv-projection.md)
+- [360° 房間、寫實版與角色](references/room-360.md)
