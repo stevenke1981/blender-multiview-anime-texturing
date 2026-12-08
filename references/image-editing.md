@@ -9,6 +9,7 @@
 | **ChatGPT Images 2.6 / GPT Image 2.6** | 使用可用的 Codex 圖片編輯工具或 ChatGPT「圖片」，附上相機底圖與補繪提示，取得完整解析度的生成檔。產品畫面若只有功能名稱，按實際顯示記錄。 [OpenAI Images 2.6](https://openai.com/index/introducing-images-2-6/) |
 | **Gemini Nano Banana 2.1** | 使用訂閱帳號中可用的 Gemini「建立圖片」，上傳相機底圖後描述要補繪的範圍。若已選用 Google Flow，也可以用其圖片編輯入口。以帳號介面可用的模型和額度為準。 [Gemini 圖片生成](https://gemini.google/overview/image-generation/) · [Google Flow 圖片編輯](https://support.google.com/flow/answer/16729550) |
 | **其他已訂閱的圖片模型** | 核對參考圖編輯、裁切、長寬比和下載品質。使用通過對齊檢查的輸出進行烘焙。 |
+| **宿主內建生圖子代理（`image-generator`）** | 不可未經授權私自切換。若瀏覽器訂閱入口（如 `gemini.google.com`）因登入或沙箱阻擋 `setInputFiles`（例如內嵌 `accounts.google.com` 驗證框架）而暫停時，於第一次回報即同步提供「使用者於瀏覽器手動選檔」與「授權改用內建 `image-generator`」兩個選項，避免多餘往返。 |
 
 訂閱介面、工具額度和開發者 API 計費各自確認。只授權訂閱方案時，額度用完或入口不可操作，可先輸出待補繪的底圖、遮罩、提示詞與匯入位置。API 列入方案時沿用已授權的預算。 [OpenAI 訂閱與 API 帳務](https://help.openai.com/en/articles/9039756-billing-settings-in-chatgpt-vs-platform) · [Gemini API 計價](https://ai.google.dev/gemini-api/docs/pricing)
 
@@ -30,5 +31,7 @@
 
 1. 確認生成檔的取景、長寬比、邊界與地標。尺寸不同但取景一致時，可一次重取樣回投影底圖的尺寸。取景偏移、透視改變、物件輪廓變形時，縮小補繪範圍或修正輸入後再試。
 2. 用同鏡位半透明疊合檢查細輪廓。即使提供了遮罩，也在本機將受保護區還原為 A 的像素，只讓通過檢查的補繪區與過渡帶進入烘焙。遮罩、圖像順序、長寬比與裁切都保留在記錄裡。
+   - 內建生圖工具可能輸出 `.jpg` 或略微不同的同比例尺寸（例如 `1376×768` 對應 `1536×864`），先單次 `LANCZOS` 重取樣並做邊緣疊合確認（Canny 邊緣對齊）再投影。
+   - 若重疊視角的「新增區」對齊優良、僅「受保護區」內的細物件（如環形燈、椅背局部）被 AI 誤改或漏畫，且適逢額度受限，可優先透過小侵蝕半徑的受保護像素還原與既有圖集權重保留救回，不必硬刷重試。
 3. 手動匯入本機圖片時，同樣以 `camera_id`、`scene_revision` 配對底圖、遮罩與輸出尺寸，並套用前兩項檢查。記錄來源為手動匯入，模型欄填已知名稱或未知。缺少可通過疊合的來源時，保存已完成圖集與待補鏡位。
 4. 保存對齊後的工作圖和有效區。改用另一個訂閱模型時，在同一底圖先驗一個鏡位，再繼續其餘相機。

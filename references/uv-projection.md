@@ -24,3 +24,12 @@
 - 每張圖集保存直接投影、推補與未覆蓋遮罩。覆蓋率以有效 UV 像素為分母，區分直接投影與推補，擴張到島外的像素不計入。
 - 逐鏡位記錄 `scene_revision`、`camera_id`、投影與輸出尺寸、底圖與遮罩路徑、採用的模型與入口、通過對齊的生成檔及圖集版本。保存已核准圖集，便於重跑單一鏡位。
 - 看至少一個未參與烘焙的視角和一段跨接縫運鏡。依鏡頭需求回查窗框、桌沿、地板與家具遮擋處。如果交付到其他 DCC 或引擎，以重開或重匯入的場景檢查視覺與貼圖路徑。
+
+## Blender 5.x 與 Windows 實作注意
+
+- **色彩管理與底圖曝光**：重投影與成品展示固定使用 `view_transform = 'Standard'`、`look = 'None'`，避免 `AgX` 壓縮純 `Emission(1.0)` 造成每輪色偏；幾何／遮罩烘焙一律使用 `Raw`。為避免 `Standard` 下高反照率表面過曝，3D 基礎黏土材質 `Base Color` 保持 `<= 0.88` 且室內燈光維持低能量柔和照明（例：面積光約 18–26 W）。
+- **Blender Python 與系統 Python 套件邊界**：Blender 5.2 內建 Python 含 `numpy` 但無 `PIL`；Windows 系統 Python 的 `cv2`（如 OpenCV 5.0.0）預設未必內建 OpenEXR 編解碼器。
+  - 在 Blender 腳本內直接用 `bpy.data.images` 讀寫 PNG 遮罩（注意 `img.pixels` 為 bottom-up 順序，轉 NumPy 須 `[::-1]` 垂直翻轉）。
+  - 幾何烘焙除輸出 32-bit `OPEN_EXR` 外，建議同步由 Blender 匯出 `.npy` 浮點陣列（`pos_rgba.npy`、`normal.npy`、`surface_id.npy`），讓外部 Python 投影腳本不依賴 EXR codec。
+- **Blender 5.x Layered Actions**：`Action` 已移除直接 `action.fcurves` 屬性；設定運鏡或動態材質關鍵影格插值時，須透過相容走訪器存取 `action.layers -> strips -> channelbags -> fcurves`。
+- **受保護遮罩侵蝕與細物件防覆寫**：視角投影的 `5px` 深度斷層保護帶會於前景物件（檯燈、環形燈、椅背）背後的牆面留下待補小缺口。還原受保護像素時若侵蝕半徑過大（如 `21×21`）會抹掉細物件保護；應採緊緻侵蝕（如 `7×7` / 3px 過渡帶），並對主視角已高權重覆蓋（`prev_w >= 0.35`）的主角物件圖集保留既有像素，僅讓重疊視角填補低角度側面與牆面缺口。
